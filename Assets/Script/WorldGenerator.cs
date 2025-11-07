@@ -206,6 +206,11 @@ public class WorldGenerator : MonoBehaviour
         }
     }
 
+
+    public Transform GetWorldPiece()
+    {
+        return pieces[0].transform;
+    }
     // Update is called once per frame
-    
+
 }
