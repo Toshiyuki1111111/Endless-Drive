@@ -12,13 +12,17 @@ public class WorldGenerator : MonoBehaviour
     public Vector2 dimensions;
     public float waveHeight;
     public float globalSpeed;
-
-
+    public float randomness;
+    private Vector3[] beginPoints;
+    public float startTransitionLength;
 
     GameObject[] pieces = new GameObject[2];
     // Start is called before the first frame update
     void Start()
     {
+        beginPoints = new Vector3[(int)dimensions.x + 1];
+
+
         //CreateCylinder();
         for (int i = 0; i < 2; i++)
         {
@@ -28,7 +32,7 @@ public class WorldGenerator : MonoBehaviour
 
     private void LateUpdate()
     {
-        if (pieces[1] && pieces[1].transform.position.z <= 0)
+        if (pieces[1] && pieces[1].transform.position.z <= -15f)
         {
             StartCoroutine(UpdateWorldPieces());
         }
@@ -71,6 +75,8 @@ public class WorldGenerator : MonoBehaviour
         endPoint.transform.position = piece.transform.position + Vector3.forward * (dimensions.y * scale * Mathf.PI);
         endPoint.transform.parent = piece.transform;
         endPoint.name = "End Point";
+
+        offset += randomness;
     }
 
     public GameObject CreateCylinder()
@@ -162,6 +168,19 @@ public class WorldGenerator : MonoBehaviour
                 //用一个中心点和顶点作差值并归一化，再去计算柏林噪声
                 Vector3 center=new Vector3(0, 0, vertices[index].z);
                 vertices[index] += (center - vertices[index]).normalized * Mathf.PerlinNoise(pX, pZ) * waveHeight;
+
+                if (z < startTransitionLength && beginPoints[0] != Vector3.zero)
+                {
+                    float perlinPercentage = z * (1f / startTransitionLength);
+                    Vector3 beginPoint = new Vector3(beginPoints[x].x, beginPoints[x].y, vertices[index].z);
+                    vertices[index] = (perlinPercentage * vertices[index]) + ((1 - perlinPercentage) * beginPoint);
+                }
+                else if(z==zCount)
+                {
+                    beginPoints[x] = vertices[index];
+                }
+
+
 
                 index++;
             }

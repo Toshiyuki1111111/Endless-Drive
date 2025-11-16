@@ -4,6 +4,7 @@ using UnityEngine;
 
 public class Car : MonoBehaviour
 {
+    public Rigidbody rb;
     public Transform[] wheelMeshes;
     public WheelCollider[] wheelColliders;
     public int rotateSpeed;
@@ -11,15 +12,21 @@ public class Car : MonoBehaviour
 
     public Transform[] grassEffects;
     public Transform[] skidMarkPoints;
-
+    public float grassEffectOffset;
+    public Transform back;
+    public float constantBackForce;
 
     public GameObject skidMark;
     public int rotationAngle;
     private int targetRotation;
 
     public float skidMarkDelay;
+    public float minRotationDifference;
+
     public float skidMarkSize;
     public WorldGenerator generator;
+    private float lastRotation;
+    private bool skidMarkRoutine;
     // Start is called before the first frame update
     void Start()
     {
@@ -112,17 +119,76 @@ public class Car : MonoBehaviour
         {
             yield return new WaitForSeconds(skidMarkDelay);
 
-            for(int i = 0;i< skidMarkPoints.Length; i++)
+            if (skidMarkRoutine)
             {
-                GameObject newskidMark = Instantiate(skidMark, skidMarkPoints[i].position, skidMarkPoints[i].rotation);
-                newskidMark.transform.parent = generator.GetWorldPiece();
-                newskidMark.transform.localScale = new Vector3(1, 1, 4) * skidMarkSize;
+                for (int i = 0; i < skidMarkPoints.Length; i++)
+                {
+                    GameObject newskidMark = Instantiate(skidMark, skidMarkPoints[i].position, skidMarkPoints[i].rotation);
+                    newskidMark.transform.parent = generator.GetWorldPiece();
+                    newskidMark.transform.localScale = new Vector3(1, 1, 4) * skidMarkSize;
+                }
             }
         }
     }
-
+ 
     void UpdateEffects()
     {
+        //轮子在地面，需要加上轮胎动力，不在则不加
+        bool addForce = true;
+        //判断是否在旋转
+        bool rotated = Mathf.Abs(lastRotation - transform.localEulerAngles.y) > minRotationDifference;
+
+        for(int i = 0; i < 2; i++)
+        {
+            Transform wheelMesh = wheelMeshes[i + 2];
+            if(Physics.Raycast(wheelMesh.position,Vector3.down,grassEffectOffset*1.5f))
+            {
+                //粒子如果没显示，则显示
+                if (!grassEffects[i].gameObject.activeSelf)
+                {
+                    grassEffects[i].gameObject.SetActive(true);
+                }
+                //更新粒子位置和高度
+
+                float effectHeight = wheelMesh.position.y - grassEffectOffset;
+                Vector3 targetPosition =new Vector3(grassEffects[i].position.x,effectHeight,wheelMesh.position.z);
+                grassEffects[i].position = targetPosition;
+                skidMarkPoints[i].position = targetPosition;
+
+                addForce = false;
+            }
+            else if (grassEffects[i].gameObject.activeSelf)
+            {
+                grassEffects[i].gameObject.SetActive(false);
+            }
+        }
+
+        if (addForce)
+        {
+            rb.AddForceAtPosition(back.position, Vector3.down * constantBackForce);
+            skidMarkRoutine = false;
+        }
+        else
+        {
+            if (targetRotation != 0)
+            {
+                if (rotated && !skidMarkRoutine)
+                {
+                    skidMarkRoutine = true;
+                }
+                else if(!rotated && skidMarkRoutine)
+                {
+                    skidMarkRoutine= false;
+                }
+            }
+            else
+            {
+                //直走不需要
+                skidMarkRoutine = false;
+            }
+        }
+
+        lastRotation = transform.localEulerAngles.y;
 
     }
 
