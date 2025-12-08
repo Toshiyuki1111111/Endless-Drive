@@ -27,6 +27,8 @@ public class Car : MonoBehaviour
     public WorldGenerator generator;
     private float lastRotation;
     private bool skidMarkRoutine;
+    public GameObject ragdoll;
+
     // Start is called before the first frame update
     void Start()
     {
@@ -111,6 +113,12 @@ public class Car : MonoBehaviour
         }
     }
 
+    public void FallApart()
+    {
+        Instantiate(ragdoll,transform.position,transform.rotation);
+        gameObject.SetActive(false);
+    }
+
     IEnumerator SkidMark()
     {
         
@@ -153,7 +161,11 @@ public class Car : MonoBehaviour
                 float effectHeight = wheelMesh.position.y - grassEffectOffset;
                 Vector3 targetPosition =new Vector3(grassEffects[i].position.x,effectHeight,wheelMesh.position.z);
                 grassEffects[i].position = targetPosition;
-                skidMarkPoints[i].position = targetPosition;
+
+                //ÐÞ¸Äºó
+                Vector3 skidMarkPos = skidMarkPoints[i].position;
+                skidMarkPos.y = effectHeight;
+                skidMarkPoints[i].position = skidMarkPos;
 
                 addForce = false;
             }
